@@ -1,0 +1,69 @@
+name: CI Build and Push
+
+on:
+  push:
+    branches: [ main ]
+    # optionally limit to certain paths if you only want rebuild on frontend/backend changes
+    # paths:
+    #  - 'frontend/**'
+    #  - 'backend/**'
+    #  - 'Dockerfile'
+  pull_request:
+    branches: [ main ]
+  # run when dependabot opens PR (dependabot uses "dependabot" actor)
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    env:
+      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/sveltekit-fastapi:latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Cache Node modules
+      uses: actions/cache@v4
+      with:
+        path: frontend/node_modules
+        key: ${{ runner.os }}-node-${{ hashFiles('frontend/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-node-
+
+    - name: Cache pip
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Login to GitHub Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and push image
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        tags: ${{ env.IMAGE_NAME }}
+        file: ./Dockerfile
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+    - name: Image info
+      run: |
+        docker run --rm --entrypoint /bin/true ${{ env.IMAGE_NAME }} || true

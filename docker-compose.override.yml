@@ -1,0 +1,33 @@
+version: "3.8"
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    image: local/sveltekit-fastapi-backend:dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend:ro
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+    image: local/sveltekit-frontend:dev
+    ports:
+      - "80:80"
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  # Optional dnsmasq service - start only if needed
+  dnsmasq:
+    image: andyshinn/dnsmasq:2.85
+    command: -k --server=8.8.8.8
+    ports:
+      - "53:53/udp"
