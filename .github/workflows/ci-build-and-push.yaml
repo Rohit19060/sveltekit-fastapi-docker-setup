@@ -2,15 +2,9 @@ name: CI Build and Push
 
 on:
     push:
-        branches: [main]
-        # optionally limit to certain paths if you only want rebuild on frontend/backend changes
-        # paths:
-        #  - 'frontend/**'
-        #  - 'backend/**'
-        #  - 'Dockerfile'
+        branches: [ main ]
     pull_request:
-        branches: [main]
-    # run when dependabot opens PR (dependabot uses "dependabot" actor)
+        branches: [ main ]
     workflow_dispatch:
 
 jobs:
@@ -27,54 +21,55 @@ jobs:
 
         steps:
             - name: Checkout
-              uses: actions/checkout@v4
+                uses: actions/checkout@v4
 
             - name: Set up Docker Buildx
-              uses: docker/setup-buildx-action@v3
+                uses: docker/setup-buildx-action@v3
 
             - name: Cache Node modules
-              uses: actions/cache@v4
-              with:
-                  path: frontend/node_modules
-                  key: ${{ runner.os }}-node-${{ hashFiles('frontend/package-lock.json') }}
-                  restore-keys: |
-                      ${{ runner.os }}-node-
+                uses: actions/cache@v4
+                with:
+                    path: frontend/node_modules
+                    key: ${{ runner.os }}-node-${{ hashFiles('frontend/package-lock.json') }}
+                    restore-keys: |
+                        ${{ runner.os }}-node-
 
             - name: Cache pip
-              uses: actions/cache@v4
-              with:
-                  path: ~/.cache/pip
-                  key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
-                  restore-keys: |
-                      ${{ runner.os }}-pip-
+                uses: actions/cache@v4
+                with:
+                    path: ~/.cache/pip
+                    key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
+                    restore-keys: |
+                        ${{ runner.os }}-pip-
 
             - name: Login to GitHub Container Registry
-              uses: docker/login-action@v3
-              with:
-                  registry: ghcr.io
-                  username: ${{ github.actor }}
-                  password: ${{ secrets.GITHUB_TOKEN }}
+                uses: docker/login-action@v3
+                with:
+                    registry: ghcr.io
+                    username: ${{ github.actor }}
+                    password: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Build and push frontend image
-              uses: docker/build-push-action@v4
-              with:
-                  context: .
-                  file: ./docker/frontend/Dockerfile
-                  push: true
-                  tags: ${{ env.IMAGE_FRONTEND }}
-                  cache-from: type=gha
-                  cache-to: type=gha,mode=max
+                uses: docker/build-push-action@v4
+                with:
+                    context: .
+                    file: ./docker/frontend/Dockerfile
+                    push: true
+                    tags: ${{ env.IMAGE_FRONTEND }}
+                    cache-from: type=gha
+                    cache-to: "type=gha,mode=max"
 
             - name: Build and push backend image
-              uses: docker/build-push-action@v4
-              with:
-                  context: .
-                  file: ./docker/backend/Dockerfile
-                  push: true
-                  tags: ${{ env.IMAGE_BACKEND }}
-                  cache-from: type=gha
-                  cache-to: type=gha,mode=max
+                uses: docker/build-push-action@v4
+                with:
+                    context: .
+                    file: ./docker/backend/Dockerfile
+                    push: true
+                    tags: ${{ env.IMAGE_BACKEND }}
+                    cache-from: type=gha
+                    cache-to: "type=gha,mode=max"
 
-            - name: Image info
-              run: |
-                  docker run --rm --entrypoint /bin/true ${{ env.IMAGE_NAME }} || true
+            - name: Image info (sanity check)
+                run: |
+                    docker image inspect ${{ env.IMAGE_FRONTEND }} || true
+                    docker image inspect ${{ env.IMAGE_BACKEND }} || true

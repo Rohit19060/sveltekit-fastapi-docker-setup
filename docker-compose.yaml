@@ -1,10 +1,16 @@
 version: "3.8"
-services:
-  app:
-    build: .
-    ports:
-      - "80:80"
-      - "1883:1883"
-    volumes:
-      - ./backend:/opt/app/backend
-      - ./frontend:/app/frontend
+# Legacy single-image `app` service removed in favor of split services.
+# Use `docker compose up --build` which will pick up `docker-compose.override.yml` to run
+# `frontend`, `backend`, and `mosquitto` services. The old `app` service was commented out
+# below for reference.
+services: {}
+# legacy configuration (commented):
+# services:
+#   app:
+#     build: .
+#     ports:
+#       - "80:80"
+#       - "1883:1883"
+#     volumes:
+#       - ./backend:/opt/app/backend
+#       - ./frontend:/app/frontend
